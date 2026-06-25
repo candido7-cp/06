@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AmorChat - Paquera e Amor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        orkut: '#E52892',
+                        orkutBg: '#E8EEF6',
+                        orkutGreen: '#68A544',
+                        darkBox: '#F7F9FC',
+                        borderColor: '#C5D0E0',
+                        pixColor: '#14BB75'
+                    },
+                    fontFamily: {
+                        sans: ['Arial', 'Helvetica', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto { content-visibility: auto; }
+            .scrollbar-hide::-webkit-scrollbar { display: none; }
+            .msg-sent {
+                background: linear-gradient(135deg, #DDF4FF, #BEE3F8);
+                color: #1E3A8A;
+                border: 1px solid #90CDF4;
+            }
+            .msg-received {
+                background: linear-gradient(135deg, #F6F6F6, #EAEAEA);
+                color: #333;
+                border: 1px solid #DDD;
+            }
+            .shadow-orkut { box-shadow: 2px 2px 5px rgba(0,0,0,0.1); }
+            .gradient-text {
+                background: linear-gradient(90deg, #E52892, #FF1493);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+            }
+            .btn-glow {
+                box-shadow: 0 0 25px rgba(229, 40, 146, 0.6);
+            }
+            /* Estilo para Janelas de Chat Privado */
+            .chat-window {
+                position: fixed;
+                bottom: 80px;
+                right: 20px;
+                width: 320px;
+                height: 450px;
+                background: white;
+                border-radius: 15px;
+                box-shadow: 0 5px 25px rgba(0,0,0,0.2);
+                z-index: 99;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                border: 2px solid #E52892;
+            }
+            @media (max-width: 640px) {
+                .chat-window {
+                    width: calc(100% - 20px);
+                    height: 70vh;
+                    right: 10px;
+                    bottom: 80px;
+                }
+            }
+        }
+    </style>
+</head>
+<body class="bg-orkutBg text-gray-800 font-sans h-screen w-screen overflow-hidden fixed inset-0">
+
+    <!-- TELA INICIAL -->
+    <div id="telaInicial" class="fixed inset-0 z-[100] bg-gradient-to-br from-pink-100 via-red-100 to-pink-200 flex items-center justify-center transition-all duration-700">
+        <div class="absolute inset-0 overflow-hidden">
+            <div class="absolute top-10 left-10 w-32 h-32 bg-pink-300/20 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-20 right-10 w-40 h-40 bg-red-300/20 rounded-full blur-3xl"></div>
+            <div class="absolute top-1/2 left-1/2 w-52 h-52 bg-pink-400/20 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
+        </div>
+        <div class="relative z-10 w-full max-w-md px-6 text-center">
+            <h1 class="text-6xl font-black gradient-text mb-2">AmorChat</h1>
+            <p class="text-xl text-pink-700 mb-8 italic">Onde o amor acontece! ❤️</p>
+            <div class="flex justify-center items-end gap-2 mb-8 h-48">
+                <img src="https://images.unsplash.com/photo-1494790108377-be8504231cca?w=150&h=200&fit=crop&crop=faces" class="w-24 h-32 object-cover rounded-2xl shadow-lg transform rotate-6 border-4 border-white">
+                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&h=200&fit=crop&crop=faces" class="w-28 h-36 object-cover rounded-2xl shadow-lg border-4 border-white z-10">
+                <img src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=150&h=200&fit=crop&crop=faces" class="w-24 h-32 object-cover rounded-2xl shadow-lg transform -rotate-6 border-4 border-white">
+            </div>
+            <button onclick="entrarChat()" class="bg-orkut hover:bg-pink-700 text-white text-2xl font-bold py-4 px-12 rounded-full btn-glow transition transform hover:scale-105 active:scale-95">
+                <i class="fas fa-heart mr-2"></i> ENTRAR E CONHECER GENTE NOVA
+            </button>
+            <p class="text-sm text-gray-600 mt-6">
+                💖 Solteiros e Solteiras Online<br>
+                💖 Chat 100% Privado e Seguro<br>
+                💖 Ninguém vê suas conversas
+            </p>
+        </div>
+    </div>
+
+    <!-- AREA PRINCIPAL (FUNDO) -->
+    <div id="areaChat" class="hidden h-full w-full flex relative">
+        
+        <!-- SIDEBAR - LISTA DE TODOS OS USUÁRIOS ONLINE -->
+        <div id="sidebar" class="w-72 lg:w-64 bg-white border-r border-borderColor flex flex-col transition-all duration-300 shadow-orkut absolute lg:relative z-40 h-full transform -translate-x-full lg:translate-x-0">
+            <div class="p-4 text-center border-b border-borderColor bg-darkBox">
+                <h1 class="text-2xl font-bold text-orkut">AmorChat</h1>
+                <p class="text-xs text-gray-500 mt-1">Converse em particular</p>
+            </div>
+
+            <div class="p-3 bg-pink-50 mx-3 my-3 rounded-xl border border-pink-200">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-600">Seus Pontos</span>
+                    <i class="fas fa-heart text-pink-500"></i>
+                </div>
+                <div class="text-2xl font-bold text-pink-600 mt-1" id="creditosCounter">200</div>
+                <button onclick="abrirLoja()" class="w-full mt-2 bg-orkutGreen hover:bg-green-600 text-white font-bold py-1 rounded-lg text-sm transition">Comprar Mais</button>
+            </div>
+
+            <div class="px-4 py-2 bg-darkBox border-y border-borderColor">
+                <h3 class="text-sm font-semibold text-gray-600">👥 Pessoas Online (<span id="contadorOnline">0</span>)</h3>
+            </div>
+
+            <div id="listaOnline" class="space-y-1 overflow-y-auto scrollbar-hide flex-1 p-2">
+                <p class="text-center text-gray-400 text-sm mt-4">Aguardando pessoas...</p>
+            </div>
+        </div>
+
+        <!-- CONTEÚDO CENTRAL (VAZIO, POIS OS CHATS SÃO JANELAS) -->
+        <div class="flex-1 flex flex-col bg-white relative w-full h-full">
+            <div class="h-14 border-b border-borderColor flex items-center justify-between px-4 bg-darkBox shrink-0">
+                <div class="flex items-center gap-3">
+                    <button id="toggleSidebar" class="text-orkut text-xl"><i class="fas fa-bars"></i></button>
+                    <h2 class="font-bold text-gray-700 text-lg truncate">Área Principal</h2>
+                </div>
+            </div>
+            <div class="flex-1 flex items-center justify-center bg-[#F8F9FA]">
+                <div class="text-center p-8">
+                    <i class="fas fa-comments text-8xl text-pink-200 mb-4"></i>
+                    <h2 class="text-2xl font-bold text-gray-700 mb-2">Bem-vindo!</h2>
+                    <p class="text-gray-500">Clique em alguém na lista ao lado para começar um <strong>chat privado</strong>.<br>Ninguém mais vê o que vocês conversam! 🔒❤️</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ONDE AS JANELAS DE CHAT VÃO APARECER -->
+    <div id="chatWindowsContainer"></div>
+
+    <!-- MODAL LOJA -->
+    <div id="lojaModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md mx-auto border border-borderColor shadow-orkut max-h-[90vh] overflow-y-auto">
+            <div class="text-center">
+                <h2 class="text-2xl font-bold text-orkut">💖 Comprar Pontos</h2>
+                <p class="text-gray-500 mt-1">Escolha quanto quer investir no amor</p>
+            </div>
+            <div id="areaPix" class="hidden mt-4 p-4 border-2 border-pixColor rounded-xl bg-green-50">
+                <h3 class="text-center font-bold text-pixColor text-lg mb-2">🔹 PIX DISPONÍVEL 🔹</h3>
+                <p class="text-center font-bold text-xl mb-2">Valor: <span id="valorTextoPix">R$ 10,00</span></p>
+                <div class="bg-white p-3 rounded-lg border border-gray-200 select-all cursor-pointer" onclick="copiarChave()" title="Clique para copiar">
+                    <p class="text-center font-mono text-sm">pagamento.cr@gmail.com</p>
+                </div>
+                <p class="text-center text-xs text-gray-500 mt-2">(Clique acima para copiar)</p>
+                <button onclick="enviarComprovante()" class="mt-4 w-full py-3 bg-pixColor hover:bg-green-600 text-white font-bold rounded-lg shadow-lg">📎 JÁ PAGUEI - ENVIAR COMPROVANTE</button>
+                <p class="text-center text-xs mt-2 text-gray-500">Enviar para: pagamento.cr@gmail.com</p>
+            </div>
+            <div class="mt-6 space-y-3" id="listaValores"></div>
+            <button onclick="fecharLoja()" class="mt-4 w-full py-2 text-gray-500">Fechar</button>
+        </div>
+    </div>
+
+    <!-- MODAL SEM CREDITO -->
+    <div id="semCreditoModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl text-center shadow-orkut border-2 border-pink-400 w-full max-w-sm">
+            <div class="text-6xl text-pink-400 mb-4"><i class="fas fa-heart"></i></div>
+            <h2 class="text-3xl font-bold text-pink-600">ACABOU OS PONTOS!</h2>
+            <p class="text-gray-600 mt-2">Não deixe o amor acabar, recarregue agora!</p>
+            <p class="text-xl mt-2 font-bold text-green-600">Valores a partir de R$ 10,00</p>
+            <button onclick="abrirLoja()" class="mt-6 px-8 py-3 bg-orkut text-white rounded-full font-bold shadow-lg hover:scale-105 transition">VER VALORES E PAGAR</button>
+        </div>
+    </div>
+
+</body>
+<script>
+    let creditos = 200;
+    const pacotes = [
+        { valor: 10, cred: 100 }, { valor: 20, cred: 200 }, { valor: 30, cred: 300 },
+        { valor: 50, cred: 500 }, { valor: 60, cred: 600 }, { valor: 70, cred: 700 },
+        { valor: 80, cred: 800 }, { valor: 90, cred: 900 }
+    ];
+
+    // ===== SISTEMA DE USUÁRIOS E CHATS PRIVADOS =====
+    let usuariosOnline = [];
+    let chatsAbertos = {}; // Armazena os chats abertos por ID
+
+    document.addEventListener('DOMContentLoaded', () => {
+        montarPacotes();
+        atualizarCreditosUI();
+        ajustarTela();
+
+        // Simulação: Você pode conectar com banco de dados real depois
+        adicionarUsuarioReal(1, "Ana Carolina", "https://ui-avatars.com/api/?name=Ana+Carolina&background=random");
+        adicionarUsuarioReal(2, "Lucas Silva", "https://ui-avatars.com/api/?name=Lucas+Silva&background=random");
+        adicionarUsuarioReal(3, "Mariana Santos", "https://ui-avatars.com/api/?name=Mariana&background=random");
+        // Adicione quantos quiser, SEM LIMITE!
+
+        window.addEventListener('resize', ajustarTela);
+        document.getElementById('toggleSidebar').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+        });
+    });
+
+    function ajustarTela() { document.body.style.height = window.innerHeight + 'px'; }
+    function entrarChat() {
+        document.getElementById('telaInicial').style.opacity = '0';
+        setTimeout(() => {
+            document.getElementById('telaInicial').classList.add('hidden');
+            document.getElementById('areaChat').classList.remove('hidden');
+        }, 500);
+    }
+
+    // ===== FUNÇÃO PARA ADICIONAR USUÁRIOS REAIS (SEM LIMITE) =====
+    function adicionarUsuarioReal(id, nome, foto) {
+        usuariosOnline.push({ id: id, nome: nome, foto: foto });
+        atualizarListaUsuarios();
+    }
+
+    function atualizarListaUsuarios() {
+        const lista = document.getElementById('listaOnline');
+        lista.innerHTML = '';
+        usuariosOnline.forEach(user => {
+            const div = document.createElement('div');
+            div.className = 'flex items-center gap-3 p-3 rounded-lg hover:bg-pink-50 cursor-pointer transition border border-transparent hover:border-pink-200';
+            div.innerHTML = `
+                <img src="${user.foto}" class="w-10 h-10 rounded-full object-cover border-2 border-pink-200">
+                <span class="font-medium text-gray-700 truncate">${user.nome}</span>
+                <span class="ml-auto w-2 h-2 rounded-full bg-green-500"></span>
+            `;
+            div.onclick = () => abrirChatPrivado(user);
+            lista.appendChild(div);
+        });
+        document.getElementById('contadorOnline').innerText = usuariosOnline.length;
+    }
+
+    // ===== SISTEMA DE CHAT PRIVADO INDIVIDUAL =====
+    function abrirChatPrivado(usuario) {
+        // Se já tiver chat aberto com essa pessoa, só traz para frente
+        if(chatsAbertos[usuario.id]) {
+            const janela = document.getElementById(`chat_${usuario.id}`);
+            janela.style.zIndex = 999;
+            return;
+        }
+
+        // Cria nova janela de chat
+        const janelaId = `chat_${usuario.id}`;
+        const container = document.getElementById('chatWindowsContainer');
+        
+        const divJanela = document.createElement('div');
+        divJanela.className = 'chat-window';
+        divJanela.id = janelaId;
+        divJanela.innerHTML = `
+            <!-- Cabeçalho do Chat -->
+            <div class="bg-orkut text-white p-3 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <img src="${usuario.foto}" class="w-8 h-8 rounded-full border-2 border-white">
+                    <span class="font-bold">${usuario.nome}</span>
+                </div>
+                <button onclick="fecharChat(${usuario.id})" class="text-white hover:text-gray-200 text-xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Área das Mensagens (SOMENTE VOCÊ E ELA VEEM) -->
+            <div id="msgs_${usuario.id}" class="flex-1 p-3 overflow-y-auto bg-[#F9F9F9] space-y-3">
+                <p class="text-center text-xs text-gray-400">Início da conversa 🔒</p>
+            </div>
+
+            <!-- Input -->
+            <div class="p-2 bg-white border-t flex items-end gap-2 shrink-0">
+                <button onclick="document.getElementById('inputFile_${usuario.id}').click()" class="text-orkut text-xl">
+                    <i class="fas fa-image"></i>
+                    <input type="file" id="inputFile_${usuario.id}" class="hidden" accept="image/*,video/*" onchange="enviarMidiaPrivada(this, ${usuario.id})">
+                </button>
+                <textarea id="inputMsg_${usuario.id}" rows="1" placeholder="Escreva sua mensagem..." 
+                    class="flex-1 bg-gray-100 rounded-full px-4 py-2 outline-none resize-none max-h-20"></textarea>
+                <button onclick="enviarMensagemPrivada(${usuario.id})" class="bg-orkut text-white p-2 rounded-full">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        `;
+
+        container.appendChild(divJanela);
+        chatsAbertos[usuario.id] = true;
+
+        // Permite arrastar a janela (opcional, mas legal)
+        tornarArrastavel(divJanela, usuario.id);
+
+        // Fecha menu no celular
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+    }
+
+    function enviarMensagemPrivada(idUsuario) {
+        const input = document.getElementById(`inputMsg_${idUsuario}`);
+        const texto = input.value.trim();
+        if(!texto) return;
+        if(!verificarCreditos()) return;
+        if(conteudoSuspeito(texto)) { mostrarAdvertencia(); input.value=''; return; }
+
+        creditos--; atualizarCreditosUI();
+
+        const areaMsg = document.getElementById(`msgs_${idUsuario}`);
+        const divMsg = document.createElement('div');
+        divMsg.className = 'flex justify-end';
+        divMsg.innerHTML = `
+            <div class="msg-sent max-w-[80%] rounded-2xl p-3 rounded-tr-none shadow-sm">
+                <p>${texto}</p>
+            </div>
+        `;
+        areaMsg.appendChild(divMsg);
+        areaMsg.scrollTop = areaMsg.scrollHeight;
+        input.value = '';
+        input.style.height = 'auto';
+    }
+
+    function enviarMidiaPrivada(input, id) {
+        if(!verificarCreditos()) return;
+        const arquivo = input.files[0];
+        if(arquivo) {
+            creditos--; atualizarCreditosUI();
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const area = document.getElementById(`msgs_${id}`);
+                const div = document.createElement('div');
+                div.className = 'flex justify-end';
+                let conteudo = arquivo.type.includes('image') 
+                    ? `<img src="${e.target.result}" class="max-w-[200px] rounded-lg shadow">` 
+                    : `<video src="${e.target.result}" class="max-w-[200px] rounded-lg shadow" controls></video>`;
+                div.innerHTML = `<div class="p-1">${conteudo}</div>`;
+                area.appendChild(div);
+                area.scrollTop = area.scrollHeight;
+            }
+            reader.readAsDataURL(arquivo);
+        }
+    }
+
+    function fecharChat(id) {
+        const el = document.getElementById(`chat_${id}`);
+        el.remove();
+        delete chatsAbertos[id];
+    }
+
+    function tornarArrastavel(element, id) {
+        let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+        const header = element.querySelector('div:first-child');
+        header.onmousedown = dragMouseDown;
+
+        function dragMouseDown(e) {
+            e = e || window.event;
+            e.preventDefault();
+            pos3 = e.clientX;
+            pos4 = e.clientY;
+            document.onmouseup = closeDragElement;
+            document.onmousemove = elementDrag;
+            element.style.zIndex = 9999;
+        }
+
+        function elementDrag(e) {
+            e = e || window.event;
+            e.preventDefault();
+            pos1 = pos3 - e.clientX;
+            pos2 = pos4 - e.clientY;
+            pos3 = e.clientX;
+            pos4 = e.clientY;
+            element.style.top = (element.offsetTop - pos2) + "px";
+            element.style.left = (element.offsetLeft - pos1) + "px";
+            element.style.right = 'auto';
+            element.style.bottom = 'auto';
+        }
+
+        function closeDragElement() {
+            document.onmouseup = null;
+            document.onmousemove = null;
+        }
+    }
+
+    // ===== FUNÇÕES GERAIS =====
+    function montarPacotes() {
+        const div = document.getElementById('listaValores');
+        pacotes.forEach(pac => {
+            const btn = document.createElement('div');
+            btn.className = 'border border-borderColor rounded-xl p-4 hover:border-orkut transition';
+            btn.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-xl font-bold text-gray-700">R$ ${pac.valor},00</p>
+                        <p class="text-sm text-green-600 font-bold">Recebe: ${pac.cred} Pontos</p>
+                    </div>
+                    <button onclick="mostrarPix(${pac.valor}, ${pac.cred})" class="bg-orkutGreen hover:bg-green-600 text-white px-4 py-2 rounded-lg font-bold">Comprar</button>
+                </div>
+            `;
+            div.appendChild(btn);
+        });
+    }
+    function mostrarPix(v,c){ document.getElementById('valorTextoPix').innerText=`R$ ${v},00`; document.getElementById('areaPix').classList.remove('hidden'); window.pixSelecionado={valor:v,cred:c}; }
+    function copiarChave(){ navigator.clipboard.writeText('pagamento.cr@gmail.com'); alert('✅ Copiado!'); }
+    function enviarComprovante(){ if(!window.pixSelecionado) return alert('Escolha valor!'); const a=`Pagamento AmorChat R$${window.pixSelecionado.valor},00`; const b=`Olá! Libera ${window.pixSelecionado.cred} pontos.`; window.location.href=`mailto:pagamento.cr@gmail.com?subject=${encodeURIComponent(a)}&body=${encodeURIComponent(b)}`; }
+    function atualizarCreditosUI(){ document.getElementById('creditosCounter').innerText=creditos; }
+    function abrirLoja(){ document.getElementById('lojaModal').classList.remove('hidden'); document.getElementById('areaPix').classList.add('hidden'); }
+    function fecharLoja(){ document.getElementById('lojaModal').classList.add('hidden'); }
+    function verificarCreditos(){ if(creditos<=0){ document.getElementById('semCreditoModal').classList.remove('hidden'); return false;} return true; }
+    function conteudoSuspeito(t){ return /(\d{2}|)[\s-]?\d{9}|\d{4}[\s-]?\d{4}|\+\d{2}\s*\d+|\d{5,}|https?:\/\/|www\.|\.com|\.br/g.test(t); }
+    function mostrarAdvertencia(){ const box=document.getElementById('warningBox'); box.classList.remove('hidden'); box.classList.add('animate-pulse'); setTimeout(()=>box.classList.add('hidden'),3500); }
+</script>
+</html>
